@@ -1,0 +1,642 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmBot Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#F4F6F9;color:#1a1a1a;min-height:100vh;}
+#login-screen{position:fixed;inset:0;z-index:9999;display:flex;background:#0D2137;}
+#login-screen.hidden{display:none;}
+.login-left{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;}
+.login-right{width:480px;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 48px;}
+.login-brand{display:flex;align-items:center;gap:14px;margin-bottom:40px;}
+.login-logo{width:52px;height:52px;background:#1A8FE3;border-radius:14px;display:flex;align-items:center;justify-content:center;}
+.login-logo svg{width:28px;height:28px;fill:white;}
+.login-brand-name{font-size:28px;font-weight:800;color:white;}
+.login-brand-tag{font-size:13px;color:rgba(255,255,255,0.45);margin-top:2px;}
+.login-info h2{font-size:22px;font-weight:700;color:white;margin-bottom:12px;text-align:center;}
+.login-info p{font-size:14px;color:rgba(255,255,255,0.5);line-height:1.7;text-align:center;}
+.login-features{display:flex;flex-direction:column;gap:14px;margin-top:36px;width:100%;max-width:320px;}
+.login-feat{display:flex;align-items:center;gap:12px;}
+.login-feat-dot{width:8px;height:8px;border-radius:50%;background:#1A8FE3;flex-shrink:0;}
+.login-feat span{font-size:13px;color:rgba(255,255,255,0.6);}
+.login-form-title{font-size:22px;font-weight:700;color:#0D2137;margin-bottom:6px;text-align:center;}
+.login-form-sub{font-size:13px;color:#aaa;margin-bottom:32px;text-align:center;}
+.login-field{width:100%;margin-bottom:18px;}
+.login-field label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;}
+.login-field input{width:100%;padding:12px 16px;border:1.5px solid #E5E7EB;border-radius:10px;font-size:14px;color:#1a1a1a;outline:none;transition:border-color 0.15s;background:#FAFBFC;}
+.login-field input:focus{border-color:#1A8FE3;background:white;}
+.login-field input.err{border-color:#E74C3C;}
+.login-btn{width:100%;padding:13px;background:#1A8FE3;color:white;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:background 0.15s;margin-top:4px;}
+.login-btn:hover{background:#0D7DD0;}
+.login-btn:disabled{background:#aaa;cursor:not-allowed;}
+.login-errmsg{background:#FDEDEC;color:#C0392B;font-size:13px;padding:10px 14px;border-radius:8px;margin-bottom:16px;text-align:center;display:none;}
+.login-errmsg.show{display:block;}
+.login-hint{font-size:12px;color:#bbb;text-align:center;margin-top:24px;line-height:1.8;}
+.login-footer{font-size:11px;color:rgba(255,255,255,0.25);margin-top:48px;text-align:center;}
+@media(max-width:768px){.login-left{display:none;}.login-right{width:100%;padding:40px 28px;}}
+.sidebar{position:fixed;left:0;top:0;width:220px;height:100vh;background:#0D2137;display:flex;flex-direction:column;z-index:100;overflow-y:auto;}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.08);}
+.logo-icon{width:36px;height:36px;background:#1A8FE3;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.logo-icon svg{width:20px;height:20px;fill:white;}
+.logo-text{font-size:16px;font-weight:700;color:white;line-height:1.2;}
+.logo-sub{font-size:10px;color:rgba(255,255,255,0.4);}
+.nav{padding:16px 12px;flex:1;}
+.nav-label{font-size:10px;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.08em;padding:0 8px;margin-bottom:8px;margin-top:16px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,0.55);font-size:13px;transition:all 0.15s;margin-bottom:2px;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,0.07);color:white;}
+.nav-item.active{background:#1A8FE3;color:white;}
+.nav-item svg{width:16px;height:16px;fill:currentColor;flex-shrink:0;}
+.sidebar-footer{padding:16px;border-top:1px solid rgba(255,255,255,0.08);}
+.bot-status{display:flex;align-items:center;gap:8px;font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:12px;}
+.dot-live{width:8px;height:8px;border-radius:50%;background:#2ECC71;animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.main{margin-left:220px;padding:28px;min-height:100vh;}
+.page{display:none;}
+.page.active{display:block;}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.page-title{font-size:20px;font-weight:700;color:#0D2137;}
+.page-sub{font-size:13px;color:#888;margin-top:2px;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.periodo-btn{display:flex;background:white;border-radius:10px;border:1px solid #E5E7EB;overflow:hidden;}
+.periodo-btn button{padding:7px 14px;border:none;background:transparent;font-size:12px;cursor:pointer;color:#666;transition:all 0.15s;}
+.periodo-btn button.active{background:#1A8FE3;color:white;font-weight:600;}
+.action-btn{padding:8px 16px;background:#1A8FE3;color:white;border:none;border-radius:8px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:500;transition:background 0.15s;}
+.action-btn:hover{background:#0D7DD0;}
+.action-btn svg{width:14px;height:14px;fill:white;}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.metric-card{background:white;border-radius:14px;padding:20px;border:1px solid #F0F0F0;position:relative;overflow:hidden;}
+.metric-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;}
+.metric-card.blue::before{background:#1A8FE3;}
+.metric-card.green::before{background:#2ECC71;}
+.metric-card.orange::before{background:#F39C12;}
+.metric-card.red::before{background:#E74C3C;}
+.metric-card.purple::before{background:#9B59B6;}
+.metric-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.metric-icon.blue{background:#EBF5FF;}.metric-icon.blue svg{fill:#1A8FE3;}
+.metric-icon.green{background:#EAFAF1;}.metric-icon.green svg{fill:#2ECC71;}
+.metric-icon.orange{background:#FEF9E7;}.metric-icon.orange svg{fill:#F39C12;}
+.metric-icon.red{background:#FDEDEC;}.metric-icon.red svg{fill:#E74C3C;}
+.metric-icon.purple{background:#F5EEF8;}.metric-icon.purple svg{fill:#9B59B6;}
+.metric-icon svg{width:20px;height:20px;}
+.metric-label{font-size:12px;color:#888;margin-bottom:6px;}
+.metric-value{font-size:28px;font-weight:700;color:#0D2137;}
+.metric-delta{font-size:12px;margin-top:6px;}
+.delta-up{color:#27AE60;}.delta-down{color:#E74C3C;}.delta-neutral{color:#888;}
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+.card{background:white;border-radius:14px;padding:20px;border:1px solid #F0F0F0;}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-size:14px;font-weight:600;color:#0D2137;}
+.card-badge{font-size:11px;padding:3px 10px;border-radius:20px;}
+.badge-blue{background:#EBF5FF;color:#1A8FE3;}
+.badge-green{background:#EAFAF1;color:#27AE60;}
+.badge-red{background:#FDEDEC;color:#C0392B;}
+.badge-orange{background:#FEF9E7;color:#D35400;}
+.bottom-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.full-col{margin-bottom:24px;}
+.med-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F5F5F5;}
+.med-item:last-child{border-bottom:none;}
+.med-rank{width:24px;height:24px;border-radius:6px;background:#F4F6F9;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#888;flex-shrink:0;}
+.med-rank.top{background:#1A8FE3;color:white;}
+.med-name{font-size:13px;font-weight:500;color:#1a1a1a;flex:1;}
+.med-bar-wrap{width:80px;background:#F4F6F9;border-radius:4px;height:6px;}
+.med-bar{height:6px;border-radius:4px;background:#1A8FE3;}
+.med-count{font-size:12px;color:#888;min-width:32px;text-align:right;}
+.estoque-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #F5F5F5;}
+.estoque-item:last-child{border-bottom:none;}
+.estoque-name{font-size:13px;font-weight:500;color:#1a1a1a;}
+.estoque-info{font-size:11px;color:#aaa;margin-top:2px;}
+.pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;white-space:nowrap;}
+.pill-red{background:#FDEDEC;color:#C0392B;}
+.pill-amber{background:#FEF9E7;color:#D35400;}
+.pill-green{background:#EAFAF1;color:#1E8449;}
+.pill-blue{background:#EBF5FF;color:#1A5276;}
+.feed-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F5F5F5;}
+.feed-item:last-child{border-bottom:none;}
+.feed-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:3px;}
+.feed-text{font-size:12px;color:#444;line-height:1.5;}
+.feed-time{font-size:11px;color:#bbb;margin-top:2px;}
+.donut-legend{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.legend-item{display:flex;align-items:center;justify-content:space-between;font-size:12px;}
+.legend-left{display:flex;align-items:center;gap:6px;color:#555;}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.legend-pct{font-weight:600;color:#1a1a1a;}
+table.dt{width:100%;border-collapse:collapse;font-size:13px;}
+table.dt th{background:#F4F6F9;color:#555;font-weight:600;padding:10px 14px;text-align:left;border-bottom:2px solid #E5E7EB;}
+table.dt td{padding:10px 14px;border-bottom:1px solid #F5F5F5;color:#1a1a1a;}
+table.dt tr:last-child td{border-bottom:none;}
+table.dt tr:hover td{background:#FAFBFC;}
+.atend-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #F5F5F5;}
+.atend-row:last-child{border-bottom:none;}
+.atend-avatar{width:36px;height:36px;border-radius:50%;background:#EBF5FF;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#1A8FE3;flex-shrink:0;}
+.atend-info{flex:1;min-width:0;}
+.atend-nome{font-size:13px;font-weight:600;color:#1a1a1a;}
+.atend-msg{font-size:12px;color:#888;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.atend-time{font-size:11px;color:#bbb;white-space:nowrap;}
+.admin-user-card{background:white;border-radius:14px;padding:18px 20px;border:1px solid #F0F0F0;display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.admin-user-info{display:flex;align-items:center;gap:12px;}
+.admin-avatar{width:38px;height:38px;border-radius:50%;background:#1A8FE3;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:white;}
+.admin-user-name{font-size:14px;font-weight:600;color:#0D2137;}
+.admin-user-meta{font-size:12px;color:#aaa;margin-top:2px;}
+.admin-actions{display:flex;gap:8px;}
+.btn-sm{padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;border:none;font-weight:500;}
+.btn-edit{background:#EBF5FF;color:#1A8FE3;}
+.btn-del{background:#FDEDEC;color:#C0392B;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:500;align-items:center;justify-content:center;}
+.modal-bg.show{display:flex;}
+.modal{background:white;border-radius:16px;padding:32px;width:420px;max-width:90vw;}
+.modal-title{font-size:18px;font-weight:700;color:#0D2137;margin-bottom:20px;}
+.modal-field{margin-bottom:16px;}
+.modal-field label{display:block;font-size:12px;font-weight:600;color:#555;margin-bottom:6px;text-transform:uppercase;}
+.modal-field input,.modal-field select{width:100%;padding:10px 14px;border:1.5px solid #E5E7EB;border-radius:8px;font-size:14px;color:#1a1a1a;outline:none;}
+.modal-field input:focus,.modal-field select:focus{border-color:#1A8FE3;}
+.modal-btns{display:flex;gap:10px;margin-top:20px;}
+.modal-btns button{flex:1;padding:11px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;}
+.btn-save{background:#1A8FE3;color:white;}
+.btn-cancel{background:#F4F6F9;color:#555;}
+.config-title{font-size:14px;font-weight:600;color:#0D2137;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #F0F0F0;}
+.config-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #F9F9F9;}
+.config-label{font-size:13px;color:#1a1a1a;}
+.config-desc{font-size:12px;color:#aaa;margin-top:2px;}
+.toggle{width:40px;height:22px;border-radius:11px;background:#E5E7EB;position:relative;cursor:pointer;transition:background 0.2s;flex-shrink:0;}
+.toggle.on{background:#1A8FE3;}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:white;top:3px;left:3px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.2);}
+.toggle.on::after{left:21px;}
+.loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:8888;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.loading-overlay.hidden{display:none;}
+.spinner{width:40px;height:40px;border:4px solid #E5E7EB;border-top-color:#1A8FE3;border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr);}.charts-row,.bottom-row,.two-col{grid-template-columns:1fr;}}
+@media(max-width:768px){.sidebar{width:60px;}.logo-text,.logo-sub,.nav-label,.nav-item span,.bot-status span{display:none;}.nav-item{justify-content:center;padding:10px;}.main{margin-left:60px;padding:16px;}.metrics{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay hidden" id="loading">
+  <div class="spinner"></div>
+  <div style="font-size:14px;color:#888;">Carregando dados...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-left">
+    <div class="login-brand">
+      <div class="login-logo"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg></div>
+      <div><div class="login-brand-name">PharmBot</div><div class="login-brand-tag">Dashboard Inteligente</div></div>
+    </div>
+    <div class="login-info">
+      <h2>Automacao completa para sua farmacia</h2>
+      <p>Atendimentos, estoque e relatorios em tempo real via WhatsApp.</p>
+    </div>
+    <div class="login-features">
+      <div class="login-feat"><div class="login-feat-dot"></div><span>Atendimento automatico 24h</span></div>
+      <div class="login-feat"><div class="login-feat-dot"></div><span>Consulta de estoque em tempo real</span></div>
+      <div class="login-feat"><div class="login-feat-dot"></div><span>Base de conhecimento farmaceutico</span></div>
+      <div class="login-feat"><div class="login-feat-dot"></div><span>Relatorios automaticos por email</span></div>
+    </div>
+    <div class="login-footer">PharmBot Dashboard v4.0 — Powered by Supabase</div>
+  </div>
+  <div class="login-right">
+    <div class="login-form-title">Bem-vindo</div>
+    <div class="login-form-sub">Entre com suas credenciais para acessar</div>
+    <div class="login-errmsg" id="login-errmsg">Usuario ou senha incorretos.</div>
+    <div class="login-field"><label>Usuario</label><input type="text" id="lu" placeholder="Digite seu usuario" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="login-field"><label>Senha</label><input type="password" id="lp" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Entrar no Dashboard</button>
+    <div class="login-hint">Demo: <strong>admin</strong> / <strong>admin123</strong></div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg></div>
+    <div><div class="logo-text" id="sb-nome">PharmBot</div><div class="logo-sub" id="sb-cliente">Dashboard</div></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item active" onclick="navTo('visao',this)"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg><span>Visao Geral</span></div>
+    <div class="nav-item" onclick="navTo('atendimentos',this)"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg><span>Atendimentos</span></div>
+    <div class="nav-item" onclick="navTo('relatorios',this)"><svg viewBox="0 0 24 24"><path d="M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z"/></svg><span>Relatorios</span></div>
+    <div class="nav-label">Farmacia</div>
+    <div class="nav-item" onclick="navTo('estoque',this)"><svg viewBox="0 0 24 24"><path d="M20 7H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 12H4V9h16v10zM12 2l-4 4h3v4h2V6h3z"/></svg><span>Estoque</span></div>
+    <div class="nav-label">Sistema</div>
+    <div class="nav-item" id="nav-admin" style="display:none" onclick="navTo('admin',this)"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg><span>Clientes</span></div>
+    <div class="nav-item" onclick="navTo('config',this)"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"/></svg><span>Configuracoes</span></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="bot-status"><div class="dot-live"></div><span>Bot ativo</span></div>
+    <div style="display:flex;align-items:center;gap:8px;border-top:1px solid rgba(255,255,255,0.08);padding-top:12px;">
+      <div id="sb-avatar" style="width:30px;height:30px;border-radius:50%;background:#1A8FE3;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">A</div>
+      <div style="flex:1;min-width:0;"><div id="sb-user" style="font-size:12px;font-weight:600;color:white;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">admin</div><div id="sb-role" style="font-size:10px;color:rgba(255,255,255,0.35);">Administrador</div></div>
+      <div onclick="doLogout()" title="Sair" style="cursor:pointer;opacity:0.5;flex-shrink:0;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'"><svg style="width:16px;height:16px;fill:white;" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- VISAO GERAL -->
+<div class="page active" id="page-visao">
+  <div class="topbar">
+    <div><div class="page-title" id="title-cliente">Visao Geral</div><div class="page-sub" id="data-atual"></div></div>
+    <div class="topbar-right">
+      <button class="action-btn" onclick="carregarDados()"><svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>Atualizar</button>
+    </div>
+  </div>
+  <div class="metrics">
+    <div class="metric-card blue"><div class="metric-icon blue"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div><div class="metric-label">Total de Atendimentos</div><div class="metric-value" id="m-total">--</div><div class="metric-delta delta-up" id="m-total-d">carregando...</div></div>
+    <div class="metric-card green"><div class="metric-icon green"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div class="metric-label">Resolvidos pelo Bot</div><div class="metric-value" id="m-bot">--</div><div class="metric-delta delta-up" id="m-bot-d">carregando...</div></div>
+    <div class="metric-card orange"><div class="metric-icon orange"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm.5 5v5.25l4.5 2.67-.75 1.23L11 13V7h1.5z"/></svg></div><div class="metric-label">Tempo Medio Resposta</div><div class="metric-value" id="m-tempo">--</div><div class="metric-delta delta-up" id="m-tempo-d">carregando...</div></div>
+    <div class="metric-card red"><div class="metric-icon red"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></div><div class="metric-label">Itens em Falta/Critico</div><div class="metric-value" id="m-falta">--</div><div class="metric-delta delta-down" id="m-falta-d">carregando...</div></div>
+  </div>
+  <div class="charts-row">
+    <div class="card"><div class="card-header"><span class="card-title">Atendimentos por Tipo</span><span class="card-badge badge-blue">Tempo real</span></div><div style="position:relative;width:100%;height:220px;"><canvas id="chartAtend"></canvas></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Tipos de Solicitacao</span><span class="card-badge badge-green">Distribuicao</span></div><div style="position:relative;width:100%;height:140px;"><canvas id="chartTipo"></canvas></div><div class="donut-legend" id="donut-legend"></div></div>
+  </div>
+  <div class="bottom-row">
+    <div class="card" style="grid-column:span 2"><div class="card-header"><span class="card-title">Status do Estoque</span><span class="card-badge badge-red" id="estoque-badge">carregando</span></div><div id="estoque-lista"></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Atividade Recente</span><span class="card-badge badge-green">Ao vivo</span></div><div id="feed-lista"></div></div>
+  </div>
+</div>
+
+<!-- ATENDIMENTOS -->
+<div class="page" id="page-atendimentos">
+  <div class="topbar"><div><div class="page-title">Atendimentos</div><div class="page-sub">Historico de conversas via WhatsApp</div></div></div>
+  <div class="metrics">
+    <div class="metric-card blue"><div class="metric-icon blue"><svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg></div><div class="metric-label">Total</div><div class="metric-value" id="at-total">--</div><div class="metric-delta delta-up">do banco de dados</div></div>
+    <div class="metric-card green"><div class="metric-icon green"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div class="metric-label">Resolvidos</div><div class="metric-value" id="at-resolvidos">--</div><div class="metric-delta delta-up">pelo bot</div></div>
+    <div class="metric-card orange"><div class="metric-icon orange"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div><div class="metric-label">Transferidos</div><div class="metric-value" id="at-transferidos">--</div><div class="metric-delta delta-neutral">para humano</div></div>
+    <div class="metric-card purple"><div class="metric-icon purple"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm.5 5v5.25l4.5 2.67-.75 1.23L11 13V7h1.5z"/></svg></div><div class="metric-label">Tempo Medio</div><div class="metric-value" id="at-tempo">--</div><div class="metric-delta delta-up">segundos</div></div>
+  </div>
+  <div class="card full-col">
+    <div class="card-header"><span class="card-title">Ultimos Atendimentos</span><span class="card-badge badge-blue">Supabase</span></div>
+    <div id="atend-lista"></div>
+  </div>
+</div>
+
+<!-- RELATORIOS -->
+<div class="page" id="page-relatorios">
+  <div class="topbar"><div><div class="page-title">Relatorios</div><div class="page-sub">Exportacoes e resumos</div></div><button class="action-btn" onclick="exportarRelatorio()"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Exportar</button></div>
+  <div class="two-col">
+    <div class="card"><div class="card-header"><span class="card-title">Resumo Geral</span><span class="card-badge badge-green">Dados reais</span></div><div id="resumo-tabela"></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Atendimentos por Tipo</span></div><div style="position:relative;width:100%;height:220px;"><canvas id="chartRel"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ESTOQUE -->
+<div class="page" id="page-estoque">
+  <div class="topbar"><div><div class="page-title">Estoque</div><div class="page-sub">Dados em tempo real do Supabase</div></div><button class="action-btn" onclick="carregarEstoque()"><svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>Sincronizar</button></div>
+  <div class="metrics">
+    <div class="metric-card green"><div class="metric-icon green"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg></div><div class="metric-label">Estoque Normal</div><div class="metric-value" id="est-normal">--</div><div class="metric-delta delta-neutral">itens</div></div>
+    <div class="metric-card orange"><div class="metric-icon orange"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></div><div class="metric-label">Estoque Critico</div><div class="metric-value" id="est-critico">--</div><div class="metric-delta delta-down">repor urgente</div></div>
+    <div class="metric-card red"><div class="metric-icon red"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg></div><div class="metric-label">Em Falta</div><div class="metric-value" id="est-falta">--</div><div class="metric-delta delta-down">sem estoque</div></div>
+    <div class="metric-card blue"><div class="metric-icon blue"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm.5 5v5.25l4.5 2.67-.75 1.23L11 13V7h1.5z"/></svg></div><div class="metric-label">Ultima Sync</div><div class="metric-value" style="font-size:18px" id="est-sync">--:--</div><div class="metric-delta delta-up">API conectada</div></div>
+  </div>
+  <div class="card full-col"><div class="card-header"><span class="card-title">Todos os Itens</span></div><div id="estoque-tabela"></div></div>
+</div>
+
+<!-- ADMIN -->
+<div class="page" id="page-admin">
+  <div class="topbar"><div><div class="page-title">Gerenciar Clientes</div><div class="page-sub">Clientes cadastrados no Supabase</div></div><button class="action-btn" onclick="abrirModal()"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Novo Cliente</button></div>
+  <div id="admin-lista"></div>
+</div>
+
+<!-- CONFIG -->
+<div class="page" id="page-config">
+  <div class="topbar"><div><div class="page-title">Configuracoes</div><div class="page-sub">Personalizar o dashboard</div></div><button class="action-btn" onclick="salvarConfig()">Salvar</button></div>
+  <div class="two-col">
+    <div class="card">
+      <div class="config-title">Identidade</div>
+      <div class="config-row"><div><div class="config-label">Nome no Dashboard</div><div class="config-desc">Aparece na sidebar</div></div><input type="text" id="cfg-nome" style="width:160px;padding:6px 10px;border:1.5px solid #E5E7EB;border-radius:8px;font-size:13px;"></div>
+      <div class="config-title" style="margin-top:20px">Automacao</div>
+      <div class="config-row"><div><div class="config-label">Bot ativo no WhatsApp</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="config-row"><div><div class="config-label">Atendimento 24 horas</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="config-row"><div><div class="config-label">Alerta de estoque critico</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="config-row"><div><div class="config-label">Relatorio semanal por email</div></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+    <div class="card">
+      <div class="config-title">Conexao Supabase</div>
+      <div style="background:#F4F6F9;border-radius:10px;padding:14px;margin-bottom:16px;">
+        <div style="font-size:12px;color:#888;margin-bottom:4px;">Project URL</div>
+        <div style="font-size:13px;font-weight:600;color:#0D2137;word-break:break-all;" id="cfg-url">--</div>
+      </div>
+      <div style="background:#EAFAF1;border-radius:10px;padding:14px;">
+        <div style="font-size:12px;color:#888;margin-bottom:4px;">Status da conexao</div>
+        <div style="font-size:13px;font-weight:600;color:#1E8449;" id="cfg-status">Conectado</div>
+      </div>
+      <div class="config-title" style="margin-top:20px">Plano Atual</div>
+      <div style="background:#EBF5FF;border-radius:10px;padding:16px;margin-top:8px;">
+        <div style="font-size:15px;font-weight:700;color:#1A5276" id="cfg-plano">Plano Profissional</div>
+        <div style="font-size:12px;color:#2980B9;margin-top:4px">Ate 2.000 atendimentos/mes</div>
+        <div style="font-size:11px;color:#aaa;margin-top:8px">R$ 697/mes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Novo Cliente</div>
+    <div class="modal-field"><label>Nome da Farmacia</label><input type="text" id="m-nome" placeholder="Ex: Farmacia Sao Joao"></div>
+    <div class="modal-field"><label>Usuario (login)</label><input type="text" id="m-user" placeholder="Ex: farmacia_sj"></div>
+    <div class="modal-field"><label>Senha</label><input type="password" id="m-pass" placeholder="Minimo 6 caracteres"></div>
+    <div class="modal-field"><label>Plano</label><select id="m-plano"><option value="basico">Basico - R$ 397/mes</option><option value="profissional" selected>Profissional - R$ 697/mes</option><option value="enterprise">Enterprise - R$ 1.297/mes</option><option value="admin">Admin</option></select></div>
+    <div class="modal-btns"><button class="btn-save" onclick="salvarCliente()">Salvar</button><button class="btn-cancel" onclick="fecharModal()">Cancelar</button></div>
+  </div>
+</div>
+
+<script>
+var SB_URL = "https://bqcwmntijyrpeakbeomt.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxY3dtbnRpanlycGVha2Jlb210Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM3NDg2NDQsImV4cCI6MjA4OTMyNDY0NH0.6BiR4JwaJrVaizWfIWwJq8MJNIddfKKw2H5VKhA2elo";
+var SB_HEADERS = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
+
+var currentUser = null;
+var currentClienteId = null;
+var pagesInit = {};
+var cA, cT, cR;
+
+function sbGet(table, params) {
+  var url = SB_URL + "/rest/v1/" + table + "?" + params;
+  return fetch(url, { headers: SB_HEADERS }).then(function(r){ return r.json(); });
+}
+
+function sbPost(table, body) {
+  return fetch(SB_URL + "/rest/v1/" + table, { method:"POST", headers: Object.assign({}, SB_HEADERS, {"Prefer":"return=representation"}), body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+}
+
+function sbPatch(table, params, body) {
+  return fetch(SB_URL + "/rest/v1/" + table + "?" + params, { method:"PATCH", headers: Object.assign({}, SB_HEADERS, {"Prefer":"return=representation"}), body: JSON.stringify(body) }).then(function(r){ return r.json(); });
+}
+
+function sbDelete(table, params) {
+  return fetch(SB_URL + "/rest/v1/" + table + "?" + params, { method:"DELETE", headers: SB_HEADERS });
+}
+
+function showLoading(v) { document.getElementById("loading").classList.toggle("hidden", !v); }
+
+async function doLogin() {
+  var u = document.getElementById("lu").value.trim();
+  var p = document.getElementById("lp").value;
+  var err = document.getElementById("login-errmsg");
+  var btn = document.getElementById("login-btn");
+  err.classList.remove("show");
+  if (!u || !p) { err.textContent = "Preencha usuario e senha."; err.classList.add("show"); return; }
+  btn.textContent = "Entrando..."; btn.disabled = true;
+  try {
+    var data = await sbGet("clientes", "usuario=eq." + encodeURIComponent(u) + "&senha=eq." + encodeURIComponent(p) + "&ativo=eq.true&select=*");
+    if (data && data.length > 0) {
+      currentUser = data[0];
+      currentClienteId = data[0].id;
+      document.getElementById("sb-user").textContent = data[0].usuario;
+      document.getElementById("sb-avatar").textContent = data[0].usuario[0].toUpperCase();
+      document.getElementById("sb-role").textContent = data[0].plano === "admin" ? "Administrador" : "Cliente";
+      document.getElementById("sb-nome").textContent = data[0].nome;
+      document.getElementById("sb-cliente").textContent = data[0].plano;
+      document.getElementById("title-cliente").textContent = data[0].nome;
+      document.getElementById("cfg-nome").value = data[0].nome;
+      document.getElementById("cfg-url").textContent = SB_URL;
+      document.getElementById("cfg-plano").textContent = "Plano " + data[0].plano.charAt(0).toUpperCase() + data[0].plano.slice(1);
+      if (data[0].plano === "admin") document.getElementById("nav-admin").style.display = "flex";
+      else document.getElementById("nav-admin").style.display = "none";
+      document.getElementById("login-screen").classList.add("hidden");
+      var d = new Date();
+      document.getElementById("data-atual").textContent = d.toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"long", year:"numeric" });
+      await carregarDados();
+    } else {
+      err.textContent = "Usuario ou senha incorretos.";
+      err.classList.add("show");
+      document.getElementById("lp").value = "";
+    }
+  } catch(e) {
+    err.textContent = "Erro de conexao. Verifique sua internet.";
+    err.classList.add("show");
+  }
+  btn.textContent = "Entrar no Dashboard"; btn.disabled = false;
+}
+
+function doLogout() {
+  currentUser = null; currentClienteId = null; pagesInit = {};
+  document.getElementById("lu").value = ""; document.getElementById("lp").value = "";
+  document.getElementById("login-errmsg").classList.remove("show");
+  document.getElementById("login-screen").classList.remove("hidden");
+  document.querySelectorAll(".page").forEach(function(p){ p.classList.remove("active"); });
+  document.getElementById("page-visao").classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(function(i){ i.classList.remove("active"); });
+  document.querySelector(".nav-item").classList.add("active");
+}
+
+async function carregarDados() {
+  if (!currentClienteId) return;
+  showLoading(true);
+  try {
+    var atend = await sbGet("atendimentos", "cliente_id=eq." + currentClienteId + "&select=*&order=criado_em.desc");
+    var estoque = await sbGet("estoque", "cliente_id=eq." + currentClienteId + "&select=*");
+    renderVisao(atend, estoque);
+    renderAtendimentos(atend);
+    renderRelatorio(atend);
+    renderEstoque(estoque);
+  } catch(e) { console.error(e); }
+  showLoading(false);
+}
+
+function renderVisao(atend, estoque) {
+  var total = atend.length;
+  var resolvidos = atend.filter(function(a){ return a.resolvido; }).length;
+  var pct = total > 0 ? Math.round((resolvidos/total)*100) : 0;
+  var tempos = atend.filter(function(a){ return a.tempo_resposta; }).map(function(a){ return a.tempo_resposta; });
+  var tempoMed = tempos.length > 0 ? Math.round(tempos.reduce(function(s,v){ return s+v; }, 0) / tempos.length) : 0;
+  var faltas = estoque.filter(function(e){ return e.status === "falta" || e.status === "critico"; }).length;
+  document.getElementById("m-total").textContent = total;
+  document.getElementById("m-bot").textContent = pct + "%";
+  document.getElementById("m-tempo").textContent = tempoMed + "s";
+  document.getElementById("m-falta").textContent = faltas;
+  document.getElementById("m-total-d").textContent = total + " registros no banco";
+  document.getElementById("m-bot-d").textContent = resolvidos + " de " + total + " resolvidos";
+  document.getElementById("m-tempo-d").textContent = "media dos atendimentos";
+  document.getElementById("m-falta-d").textContent = faltas + " itens precisam atencao";
+
+  var tipos = {};
+  atend.forEach(function(a){ tipos[a.tipo || "outros"] = (tipos[a.tipo || "outros"] || 0) + 1; });
+  var labels = Object.keys(tipos);
+  var vals = labels.map(function(l){ return tipos[l]; });
+  var cores = ["#1A8FE3","#2ECC71","#F39C12","#9B59B6","#E74C3C","#BDC3C7"];
+
+  if (cA) cA.destroy();
+  cA = new Chart(document.getElementById("chartAtend"), { type:"bar", data:{ labels:labels, datasets:[{ data:vals, backgroundColor:cores.slice(0,labels.length), borderRadius:6 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:"#aaa", font:{ size:11 } }, grid:{ display:false } }, y:{ ticks:{ color:"#aaa", font:{ size:11 } }, grid:{ color:"rgba(0,0,0,0.04)" }, beginAtZero:true } } } });
+
+  if (cT) cT.destroy();
+  cT = new Chart(document.getElementById("chartTipo"), { type:"doughnut", data:{ labels:labels, datasets:[{ data:vals, backgroundColor:cores.slice(0,labels.length), borderWidth:0 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, cutout:"68%" } });
+
+  var leg = document.getElementById("donut-legend");
+  leg.innerHTML = labels.map(function(l, i){
+    return '<div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:'+cores[i]+'"></div>'+l+'</div><span class="legend-pct">'+vals[i]+'</span></div>';
+  }).join("");
+
+  var ef = estoque.filter(function(e){ return e.status === "falta"; }).length;
+  var ec = estoque.filter(function(e){ return e.status === "critico"; }).length;
+  document.getElementById("estoque-badge").textContent = (ef+ec) + " alertas";
+  var estHtml = estoque.slice(0,6).map(function(e){
+    var pill = e.status === "falta" ? '<span class="pill pill-red">Em falta</span>' : e.status === "critico" ? '<span class="pill pill-amber">Critico</span>' : '<span class="pill pill-green">Normal</span>';
+    return '<div class="estoque-item"><div><div class="estoque-name">'+e.medicamento+'</div><div class="estoque-info">'+e.quantidade+' unidades (min: '+e.minimo+')</div></div>'+pill+'</div>';
+  }).join("");
+  document.getElementById("estoque-lista").innerHTML = estHtml || '<div style="padding:20px;color:#aaa;text-align:center">Sem dados de estoque</div>';
+
+  var feedHtml = atend.slice(0,5).map(function(a){
+    var cor = a.resolvido ? "#2ECC71" : "#F39C12";
+    var txt = a.resolvido ? "Atendimento resolvido" : "Transferido para humano";
+    var dt = new Date(a.criado_em).toLocaleString("pt-BR");
+    return '<div class="feed-item"><div class="feed-dot" style="background:'+cor+'"></div><div><div class="feed-text">'+txt+' — tipo: '+(a.tipo||"geral")+'</div><div class="feed-time">'+dt+'</div></div></div>';
+  }).join("");
+  document.getElementById("feed-lista").innerHTML = feedHtml || '<div style="padding:20px;color:#aaa;text-align:center">Sem atividades</div>';
+}
+
+function renderAtendimentos(atend) {
+  var total = atend.length;
+  var res = atend.filter(function(a){ return a.resolvido; }).length;
+  var transf = total - res;
+  var tempos = atend.filter(function(a){ return a.tempo_resposta; }).map(function(a){ return a.tempo_resposta; });
+  var med = tempos.length > 0 ? Math.round(tempos.reduce(function(s,v){ return s+v; }, 0)/tempos.length) : 0;
+  document.getElementById("at-total").textContent = total;
+  document.getElementById("at-resolvidos").textContent = res;
+  document.getElementById("at-transferidos").textContent = transf;
+  document.getElementById("at-tempo").textContent = med + "s";
+  var html = atend.slice(0,10).map(function(a){
+    var pill = a.resolvido ? '<span class="pill pill-green" style="flex-shrink:0">Resolvido</span>' : '<span class="pill pill-amber" style="flex-shrink:0">Transferido</span>';
+    var dt = new Date(a.criado_em).toLocaleString("pt-BR");
+    return '<div class="atend-row"><div class="atend-avatar">'+(a.tipo||"G")[0].toUpperCase()+'</div><div class="atend-info"><div class="atend-nome">'+(a.tipo||"geral")+'</div><div class="atend-msg">Tempo de resposta: '+(a.tempo_resposta||0)+'s</div></div>'+pill+'<div class="atend-time" style="margin-left:12px">'+dt+'</div></div>';
+  }).join("");
+  document.getElementById("atend-lista").innerHTML = html || '<div style="padding:20px;color:#aaa;text-align:center">Sem atendimentos registrados</div>';
+}
+
+function renderRelatorio(atend) {
+  var total = atend.length;
+  var res = atend.filter(function(a){ return a.resolvido; }).length;
+  var transf = total - res;
+  var tempos = atend.filter(function(a){ return a.tempo_resposta; }).map(function(a){ return a.tempo_resposta; });
+  var med = tempos.length > 0 ? Math.round(tempos.reduce(function(s,v){ return s+v; }, 0)/tempos.length) : 0;
+  document.getElementById("resumo-tabela").innerHTML = '<table class="dt"><tr><th>Metrica</th><th>Valor</th></tr><tr><td>Total de atendimentos</td><td><strong>'+total+'</strong></td></tr><tr><td>Resolvidos pelo bot</td><td><strong>'+res+'</strong></td></tr><tr><td>Transferidos para humano</td><td><strong>'+transf+'</strong></td></tr><tr><td>Taxa de resolucao</td><td><strong>'+(total>0?Math.round(res/total*100):0)+'%</strong></td></tr><tr><td>Tempo medio de resposta</td><td><strong>'+med+'s</strong></td></tr></table>';
+  var tipos = {};
+  atend.forEach(function(a){ tipos[a.tipo||"outros"] = (tipos[a.tipo||"outros"]||0)+1; });
+  var labels = Object.keys(tipos); var vals = labels.map(function(l){ return tipos[l]; });
+  if (cR) cR.destroy();
+  cR = new Chart(document.getElementById("chartRel"), { type:"bar", data:{ labels:labels, datasets:[{ data:vals, backgroundColor:"#1A8FE3", borderRadius:6 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:"#aaa", font:{ size:11 } }, grid:{ display:false } }, y:{ ticks:{ color:"#aaa", font:{ size:11 } }, beginAtZero:true, grid:{ color:"rgba(0,0,0,0.04)" } } } } });
+}
+
+async function carregarEstoque() {
+  if (!currentClienteId) return;
+  showLoading(true);
+  var estoque = await sbGet("estoque", "cliente_id=eq." + currentClienteId + "&select=*");
+  renderEstoque(estoque);
+  showLoading(false);
+}
+
+function renderEstoque(estoque) {
+  var normal = estoque.filter(function(e){ return e.status==="normal"; }).length;
+  var critico = estoque.filter(function(e){ return e.status==="critico"; }).length;
+  var falta = estoque.filter(function(e){ return e.status==="falta"; }).length;
+  document.getElementById("est-normal").textContent = normal;
+  document.getElementById("est-critico").textContent = critico;
+  document.getElementById("est-falta").textContent = falta;
+  document.getElementById("est-sync").textContent = new Date().toLocaleTimeString("pt-BR");
+  var html = estoque.map(function(e){
+    var pill = e.status==="falta" ? '<span class="pill pill-red">Em falta</span>' : e.status==="critico" ? '<span class="pill pill-amber">Critico</span>' : '<span class="pill pill-green">Normal</span>';
+    return '<tr><td><strong>'+e.medicamento+'</strong></td><td>'+e.quantidade+'</td><td>'+e.minimo+'</td><td>'+pill+'</td></tr>';
+  }).join("");
+  document.getElementById("estoque-tabela").innerHTML = '<table class="dt"><tr><th>Medicamento</th><th>Qtd.</th><th>Min.</th><th>Status</th></tr>'+html+'</table>';
+}
+
+async function carregarAdmin() {
+  showLoading(true);
+  var clientes = await sbGet("clientes", "select=*&order=criado_em.asc");
+  var html = clientes.map(function(c){
+    var pill = c.plano==="admin" ? '<span class="pill pill-blue">Admin</span>' : '<span class="pill pill-green">'+c.plano+'</span>';
+    var del = c.usuario !== "admin" ? '<button class="btn-sm btn-del" onclick="deletarCliente(\''+c.id+'\')">Remover</button>' : '';
+    return '<div class="admin-user-card"><div class="admin-user-info"><div class="admin-avatar">'+c.usuario[0].toUpperCase()+'</div><div><div class="admin-user-name">'+c.usuario+' '+pill+'</div><div class="admin-user-meta">'+c.nome+' — Criado em '+new Date(c.criado_em).toLocaleDateString("pt-BR")+'</div></div></div><div class="admin-actions"><button class="btn-sm btn-edit" onclick="editarCliente(\''+c.id+'\',\''+c.nome+'\',\''+c.usuario+'\',\''+c.plano+'\')">Editar</button>'+del+'</div></div>';
+  }).join("");
+  document.getElementById("admin-lista").innerHTML = html;
+  showLoading(false);
+}
+
+var editingId = null;
+function abrirModal(id, nome, usuario, plano) {
+  editingId = id || null;
+  document.getElementById("modal-title").textContent = id ? "Editar Cliente" : "Novo Cliente";
+  document.getElementById("m-nome").value = nome || "";
+  document.getElementById("m-user").value = usuario || "";
+  document.getElementById("m-user").disabled = !!id;
+  document.getElementById("m-pass").value = "";
+  document.getElementById("m-pass").placeholder = id ? "Deixe vazio para manter" : "Minimo 6 caracteres";
+  document.getElementById("m-plano").value = plano || "profissional";
+  document.getElementById("modal-bg").classList.add("show");
+}
+function fecharModal() { document.getElementById("modal-bg").classList.remove("show"); }
+function editarCliente(id, nome, usuario, plano) { abrirModal(id, nome, usuario, plano); }
+
+async function salvarCliente() {
+  var nome = document.getElementById("m-nome").value.trim();
+  var usuario = document.getElementById("m-user").value.trim();
+  var pass = document.getElementById("m-pass").value;
+  var plano = document.getElementById("m-plano").value;
+  if (!nome || !usuario) { alert("Preencha nome e usuario."); return; }
+  if (!editingId && (!pass || pass.length < 6)) { alert("Senha deve ter ao menos 6 caracteres."); return; }
+  showLoading(true);
+  if (editingId) {
+    var body = { nome: nome, plano: plano };
+    if (pass && pass.length >= 6) body.senha = pass;
+    await sbPatch("clientes", "id=eq." + editingId, body);
+  } else {
+    await sbPost("clientes", { nome: nome, usuario: usuario, senha: pass, plano: plano });
+  }
+  fecharModal();
+  await carregarAdmin();
+  showLoading(false);
+}
+
+async function deletarCliente(id) {
+  if (!confirm("Remover este cliente?")) return;
+  showLoading(true);
+  await sbDelete("clientes", "id=eq." + id);
+  await carregarAdmin();
+  showLoading(false);
+}
+
+function salvarConfig() {
+  var nome = document.getElementById("cfg-nome").value.trim() || currentUser.nome;
+  document.getElementById("sb-nome").textContent = nome;
+  document.getElementById("title-cliente").textContent = nome;
+  var btn = document.querySelector("#page-config .action-btn");
+  btn.textContent = "Salvo!";
+  setTimeout(function(){ btn.textContent = "Salvar"; }, 1500);
+}
+
+function exportarRelatorio() {
+  var linhas = ["PHARMBOT - RELATORIO DE ATENDIMENTOS", "Gerado em: " + new Date().toLocaleString("pt-BR"), "Cliente: " + (currentUser ? currentUser.nome : ""), "===================", "Dados exportados do Supabase", "PharmBot Dashboard v4.0"];
+  var blob = new Blob([linhas.join("\n")], { type:"text/plain;charset=utf-8" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "relatorio_pharmbot.txt"; a.click();
+}
+
+function navTo(p, el) {
+  document.querySelectorAll(".nav-item").forEach(function(i){ i.classList.remove("active"); });
+  el.classList.add("active");
+  document.querySelectorAll(".page").forEach(function(pg){ pg.classList.remove("active"); });
+  document.getElementById("page-" + p).classList.add("active");
+  if (!pagesInit[p]) {
+    pagesInit[p] = true;
+    if (p === "estoque") carregarEstoque();
+    if (p === "admin") carregarAdmin();
+  }
+}
+</script>
+</body>
+</html>
